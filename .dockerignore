@@ -10,7 +10,6 @@ target
 **/.DS_Store
 README.md
 openapi.json
-Cargo.lock
 flycheck*
 
 
