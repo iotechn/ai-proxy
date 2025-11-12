@@ -1,0 +1,40 @@
+# Rust build artifacts
+target/
+**/target/
+debug/
+release/
+*.rlib
+*.rmeta
+
+# macOS / Windows
+.DS_Store
+Thumbs.db
+
+# Editors / IDEs
+.idea/
+.vscode/
+.fleet/
+*.code-workspace
+
+# Swap / temp / logs
+*.swp
+*.swo
+*.tmp
+*.log
+
+# Env files (keep example)
+.env
+.env.*
+!.env.example
+
+# Coverage / profiling
+coverage/
+*.profraw
+*.profdata
+flamegraph.svg
+
+# Tooling noise
+flycheck*
+.cargo-ok
+
+

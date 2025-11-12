@@ -1,0 +1,16 @@
+target
+**/target
+.git
+.gitignore
+.github
+**/*.rs.bk
+**/*.swp
+**/*.swo
+**/*.log
+**/.DS_Store
+README.md
+openapi.json
+Cargo.lock
+flycheck*
+
+

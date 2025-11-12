@@ -1,0 +1,312 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "ai-proxy API",
+    "version": "0.1.0"
+  },
+  "servers": [
+    { "url": "/" }
+  ],
+  "tags": [
+    { "name": "Health" },
+    { "name": "Manage" },
+    { "name": "Proxy" }
+  ],
+  "paths": {
+    "/healthz": {
+      "get": {
+        "tags": ["Health"],
+        "summary": "Health check",
+        "responses": {
+          "200": {
+            "description": "Service is healthy",
+            "content": {
+              "text/plain": {
+                "schema": { "type": "string", "example": "ok" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/manage/api-keys": {
+      "post": {
+        "tags": ["Manage"],
+        "summary": "Create API key",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateKeyBody" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "API key created",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CreateKeyResp" }
+              }
+            }
+          },
+          "500": { "description": "Internal error" }
+        }
+      },
+      "get": {
+        "tags": ["Manage"],
+        "summary": "List API keys",
+        "responses": {
+          "200": {
+            "description": "List of API keys",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/ApiKeyView" }
+                }
+              }
+            }
+          },
+          "500": { "description": "Internal error" }
+        }
+      }
+    },
+    "/manage/api-keys/{key}": {
+      "get": {
+        "tags": ["Manage"],
+        "summary": "Get API key by value",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "API key info",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiKeyView" }
+              }
+            }
+          },
+          "404": { "description": "Not found" },
+          "500": { "description": "Internal error" }
+        }
+      }
+    },
+    "/manage/api-keys/{key}/recharge": {
+      "post": {
+        "tags": ["Manage"],
+        "summary": "Recharge an API key balance",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RechargeBody" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "New balance after recharge",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/RechargeResp" }
+              }
+            }
+          },
+          "404": { "description": "API key not found" },
+          "500": { "description": "Internal error" }
+        }
+      }
+    },
+    "/manage/api-keys/{key}/logs": {
+      "get": {
+        "tags": ["Manage"],
+        "summary": "Get usage logs for an API key",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "month",
+            "in": "query",
+            "required": true,
+            "description": "YYYYMM",
+            "schema": { "type": "string", "pattern": "^[0-9]{6}$", "example": "202501" }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "format": "int64", "minimum": 1, "default": 1 }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "format": "int64", "minimum": 1, "maximum": 200, "default": 50 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paged usage logs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/LogRow" }
+                }
+              }
+            }
+          },
+          "404": { "description": "API key not found" },
+          "500": { "description": "Internal error" }
+        }
+      }
+    },
+    "/v1/chat/completions": {
+      "post": {
+        "tags": ["Proxy"],
+        "summary": "OpenAI-compatible Chat Completions proxy",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "description": "OpenAI Chat Completions request body (forwarded upstream).",
+                "additionalProperties": true,
+                "properties": {
+                  "model": { "type": "string", "example": "gpt-4o-mini" },
+                  "stream": { "type": "boolean", "default": false }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success (JSON or SSE stream)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "Upstream JSON response; may include usage."
+                }
+              },
+              "text/event-stream": {
+                "schema": {
+                  "type": "string",
+                  "description": "SSE stream with lines prefixed by 'data: ...', includes periodic usage."
+                }
+              }
+            }
+          },
+          "400": { "description": "Bad request" },
+          "401": { "description": "Unauthorized (missing/invalid bearer key, disabled key, or insufficient balance)" },
+          "402": { "description": "Payment required (insufficient balance)" },
+          "502": { "description": "Upstream error" },
+          "500": { "description": "Internal error" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "API Key"
+      }
+    },
+    "schemas": {
+      "CreateKeyBody": {
+        "type": "object",
+        "properties": {
+          "initial_balance_microcents": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Initial balance in microcents"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CreateKeyResp": {
+        "type": "object",
+        "required": ["api_key"],
+        "properties": {
+          "api_key": { "type": "string" }
+        }
+      },
+      "ApiKeyView": {
+        "type": "object",
+        "required": ["api_key", "balance_microcents", "disabled", "created_at"],
+        "properties": {
+          "api_key": { "type": "string" },
+          "balance_microcents": { "type": "integer", "format": "int64" },
+          "disabled": { "type": "boolean" },
+          "created_at": { "type": "string", "description": "Timestamp string" }
+        }
+      },
+      "RechargeBody": {
+        "type": "object",
+        "required": ["amount_microcents"],
+        "properties": {
+          "amount_microcents": { "type": "integer", "format": "int64" },
+          "note": { "type": "string", "nullable": true }
+        },
+        "additionalProperties": false
+      },
+      "RechargeResp": {
+        "type": "object",
+        "required": ["new_balance_microcents"],
+        "properties": {
+          "new_balance_microcents": { "type": "integer", "format": "int64" }
+        }
+      },
+      "LogRow": {
+        "type": "object",
+        "required": [
+          "request_id",
+          "model",
+          "prompt_tokens",
+          "completion_tokens",
+          "total_tokens",
+          "cost_microcents",
+          "status",
+          "latency_ms",
+          "created_at"
+        ],
+        "properties": {
+          "request_id": { "type": "string" },
+          "model": { "type": "string" },
+          "prompt_tokens": { "type": "integer", "format": "int32" },
+          "completion_tokens": { "type": "integer", "format": "int32" },
+          "total_tokens": { "type": "integer", "format": "int32" },
+          "cost_microcents": { "type": "integer", "format": "int64" },
+          "status": { "type": "boolean", "description": "true = success, false = error" },
+          "latency_ms": { "type": "integer", "format": "int32" },
+          "created_at": { "type": "string" }
+        }
+      }
+    }
+  }
+}
+
