@@ -14,7 +14,6 @@ RUN cargo build --release || true
 
 # Build actual project
 COPY . .
-# This placeholder will be replaced in CI to match the repo/package name
 ARG REPO_NAME=ai-proxy
 RUN cargo build --release --bin ${REPO_NAME}
 
@@ -25,7 +24,6 @@ RUN apt-get update && \
     apt-get install -y --no-install-recommends ca-certificates && \
     rm -rf /var/lib/apt/lists/*
 
-# This placeholder will be replaced in CI to match the repo/package name
 ARG REPO_NAME=ai-proxy
 COPY --from=builder /app/target/release/${REPO_NAME} /usr/local/bin/${REPO_NAME}
 
