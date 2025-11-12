@@ -22,11 +22,11 @@ cargo run --release
 - `OPENAI_BASE_URL` default `https://api.openai.com`
 
 ### Manage API
-- `POST /manage/api-keys` body: `{ "initial_balance_cents": 1000 }`
-- `POST /manage/api-keys/:key/recharge` body: `{ "amount_cents": 500, "note": "topup" }`
-- `GET /manage/api-keys` list
-- `GET /manage/api-keys/:key` details
-- `GET /manage/api-keys/:key/logs?month=YYYYMM&page=1&page_size=50`
+- `POST /manage/api-keys` body: `{ "initial_balance_microcents": 100_000_000 }`
+- `GET /manage/api-keys` list all keys with balance, status, and timestamps
+- `GET /manage/api-keys/:key` fetch details for a single key
+- `POST /manage/api-keys/:key/recharge` body: `{ "amount_microcents": 50_000_000, "note": "optional memo" }`
+- `GET /manage/api-keys/:key/logs?month=YYYYMM&page=1&page_size=50` paged usage logs (page defaults to 1, `page_size` max 200)
 
 ### Proxy
 - `POST /v1/chat/completions`
